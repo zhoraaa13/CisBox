@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+publish/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.log
+.dotnet_home/
+.serial_configured
+*.nupkg

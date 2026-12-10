@@ -1,0 +1,1324 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CiscoConfigDeployer.ViewModels"
+        xmlns:models="using:CiscoConfigDeployer.Models"
+        x:Class="CiscoConfigDeployer.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="CisBox"
+        Width="1440" Height="900"
+        MinWidth="1080" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Background="#0D1117">
+
+    <LayoutTransformControl>
+        <LayoutTransformControl.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding UiScale}" ScaleY="{Binding UiScale}" />
+        </LayoutTransformControl.LayoutTransform>
+        <Grid ColumnDefinitions="520,4,*">
+
+        <!-- ======================================================== -->
+        <!-- ЛІВА ПАНЕЛЬ: КОНСТРУКТОР КОНФІГУРАЦІЙ (SMART PROVISIONING) -->
+        <!-- ======================================================== -->
+        <Border Grid.Column="0" Background="#161B22" BorderBrush="#30363D" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,Auto,*">
+
+                <!-- Заголовок панелі -->
+                <Border Grid.Row="0" Background="#21262D" Padding="14,10" BorderBrush="#30363D" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="⚡" FontSize="22" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="CisBox" FontWeight="Bold" FontSize="16" Foreground="#58A6FF" />
+                                <TextBlock Text="Налаштування та термінал для Cisco" FontSize="11" Foreground="#8B949E" />
+                            </StackPanel>
+                        </StackPanel>
+                        
+                        <!-- Перемикач ролі пристрою та Зум -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                            <TextBlock Text="Роль:" FontSize="11" VerticalAlignment="Center" Foreground="#8B949E" />
+                            <ComboBox SelectedIndex="{Binding ProvisioningVm.SelectedRoleIndex}" FontSize="11" Height="28">
+                                <ComboBoxItem Content="🔀 Комутатор (L2 / L3)" />
+                                <ComboBoxItem Content="🌐 Маршрутизатор (L3)" />
+                            </ComboBox>
+
+                            <!-- Керування масштабом інтерфейсу (Zoom) -->
+                            <Border Background="#161B22" CornerRadius="6" Padding="4,2" BorderBrush="#30363D" BorderThickness="1" Margin="6,0,0,0">
+                                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Content="➖" Padding="5,2" FontSize="10" ToolTip.Tip="Зменшити інтерфейс (Ctrl+-)"
+                                            Command="{Binding ZoomOutCommand}" />
+                                    <Button Content="{Binding UiScalePercentText}" Padding="5,2" FontSize="10" FontWeight="Bold" Foreground="#58A6FF"
+                                            ToolTip.Tip="Скинути масштаб до 100% (Ctrl+0)"
+                                            Command="{Binding ZoomResetCommand}" />
+                                    <Button Content="➕" Padding="5,2" FontSize="10" ToolTip.Tip="Збільшити інтерфейс (Ctrl++)"
+                                            Command="{Binding ZoomInCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ПАНЕЛЬ ПРЕСЕТІВ ТА ШАБЛОНІВ (PRESETS BAR) -->
+                <Border Grid.Row="1" Background="#1C2128" Padding="10,6" BorderBrush="#30363D" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+                        <TextBlock Grid.Column="0" Text="📁 Пресет:" FontSize="11" FontWeight="SemiBold" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" FontSize="11" Height="28"
+                                  ItemsSource="{Binding ProvisioningVm.Presets}"
+                                  SelectedItem="{Binding ProvisioningVm.SelectedPreset}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Description}" FontSize="11" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="2" Content="⚡ Застосувати" Margin="6,0,0,0" Padding="8,4" FontSize="11"
+                                Background="#238636" Foreground="White" FontWeight="SemiBold"
+                                Command="{Binding ProvisioningVm.ApplySelectedPresetCommand}"
+                                ToolTip.Tip="Застосувати обраний шаблон до поточної конфігурації" />
+                        
+                        <Button Grid.Column="3" Content="💾 Зберегти..." Margin="6,0,0,0" Padding="8,4" FontSize="11"
+                                Background="#21262D" Foreground="#58A6FF" ToolTip.Tip="Зберегти поточні налаштування як власний пресет">
+                            <Button.Flyout>
+                                <Flyout Placement="Bottom">
+                                    <Border Background="#161B22" Padding="12" CornerRadius="6" Width="260">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="Зберегти як новий пресет" FontWeight="Bold" Foreground="#58A6FF" FontSize="12" />
+                                            <TextBox Watermark="Назва (напр. Склад-L2)" Text="{Binding ProvisioningVm.NewPresetName}" FontSize="11" />
+                                            <Button Content="Зберегти пресет" HorizontalAlignment="Stretch" Background="#238636" Foreground="White"
+                                                    Command="{Binding ProvisioningVm.SaveCurrentAsPresetCommand}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+
+                        <Button Grid.Column="4" Content="🗑️" Margin="6,0,0,0" Padding="6,4" FontSize="11"
+                                Background="#21262D" Foreground="#F85149"
+                                Command="{Binding ProvisioningVm.DeleteSelectedPresetCommand}"
+                                ToolTip.Tip="Видалити обраний користувацький пресет" />
+
+                        <Button Grid.Column="5" Content="🧹 Очистити все" Margin="6,0,0,0" Padding="8,4" FontSize="11"
+                                Background="#21262D" Foreground="#F85149" BorderBrush="#30363D" BorderThickness="1"
+                                Command="{Binding ProvisioningVm.ClearConfigurationCommand}"
+                                ToolTip.Tip="Скинути всі вкладки до чистого аркуша (0 VLAN, 0 саб-if, 0 пулів)" />
+                    </Grid>
+                </Border>
+
+                <!-- Вкладки конфігуратора -->
+                <TabControl Grid.Row="2" Margin="6,2,6,6">
+
+                    <!-- ВКЛАДКА 1: ПІДКЛЮЧЕННЯ ТА АУДИТ ЗАЛІЗА -->
+                    <TabItem Header="🔌 Зв'язок">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="12" Margin="8">
+
+                                <!-- Вибір типу підключення -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Тип зв'язку" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <StackPanel Orientation="Horizontal" Spacing="16">
+                                            <RadioButton Content="Serial Console (COM / TTY)" 
+                                                         GroupName="ConnTypeGroup"
+                                                         IsChecked="{Binding ConnectionVm.IsSerialSelected}" />
+                                            <RadioButton Content="SSH v2 (IP Network)" 
+                                                         GroupName="ConnTypeGroup"
+                                                         IsChecked="{Binding ConnectionVm.IsSshSelected}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Блок Serial параметрів -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1"
+                                        IsVisible="{Binding ConnectionVm.IsSerialSelected}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="Параметри Serial Console" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        
+                                        <TextBlock Text="Порт (Linux: /dev/ttyUSB*, Windows: COM*):" FontSize="11" Foreground="#8B949E" />
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <ComboBox Grid.Column="0" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{Binding ConnectionVm.AvailablePorts}"
+                                                      SelectedItem="{Binding ConnectionVm.SelectedPort}" />
+                                            <Button Grid.Column="1" Margin="6,0,0,0" Content="🔄" ToolTip.Tip="Оновити список портів"
+                                                    Command="{Binding ConnectionVm.RefreshPortsCommand}" />
+                                            <Button Grid.Column="2" Margin="6,0,0,0" Content="⚡ Авто-Baud" ToolTip.Tip="Автоматично визначити швидкість (9600-115200)"
+                                                    Command="{Binding ConnectionVm.AutoDetectBaudRateCommand}" />
+                                        </Grid>
+
+                                        <Grid ColumnDefinitions="*,*,*,*" Margin="0,4,0,0">
+                                            <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                <TextBlock Text="Baud Rate:" FontSize="10" Foreground="#8B949E" />
+                                                <ComboBox HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding ConnectionVm.BaudRates}"
+                                                          SelectedItem="{Binding ConnectionVm.SelectedBaudRate}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="2,0,2,0">
+                                                <TextBlock Text="Data Bits:" FontSize="10" Foreground="#8B949E" />
+                                                <ComboBox HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding ConnectionVm.DataBitsOptions}"
+                                                          SelectedItem="{Binding ConnectionVm.SelectedDataBits}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Margin="2,0,2,0">
+                                                <TextBlock Text="Parity:" FontSize="10" Foreground="#8B949E" />
+                                                <ComboBox HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding ConnectionVm.ParityOptions}"
+                                                          SelectedItem="{Binding ConnectionVm.SelectedParity}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Margin="4,0,0,0">
+                                                <TextBlock Text="Stop Bits:" FontSize="10" Foreground="#8B949E" />
+                                                <ComboBox HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding ConnectionVm.StopBitsOptions}"
+                                                          SelectedItem="{Binding ConnectionVm.SelectedStopBits}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Блок SSH параметрів -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1"
+                                        IsVisible="{Binding ConnectionVm.IsSshSelected}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="Параметри віддаленого SSH доступу" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <Grid ColumnDefinitions="3*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding ConnectionVm.SshHost}" Watermark="192.168.1.1" />
+                                            <TextBox Grid.Column="1" Text="{Binding ConnectionVm.SshPort}" Watermark="22" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding ConnectionVm.SshUsername}" Watermark="Користувач" />
+                                            <TextBox Grid.Column="1" Text="{Binding ConnectionVm.SshPassword}" PasswordChar="●" Watermark="Пароль SSH" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Керування підключенням та LED статус -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <Button HorizontalAlignment="Stretch" Height="36"
+                                                Background="{Binding ConnectionVm.ConnectButtonBackground}"
+                                                Command="{Binding ConnectionVm.ToggleConnectionCommand}">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                                                <TextBlock Text="{Binding ConnectionVm.ConnectButtonText}" 
+                                                           FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Border Background="#161B22" CornerRadius="4" Padding="8,4">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <Ellipse Grid.Column="0" Width="12" Height="12" Margin="0,0,8,0"
+                                                         Fill="{Binding ConnectionVm.StatusColor}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding ConnectionVm.StatusText}" 
+                                                           VerticalAlignment="Center" FontSize="11" Foreground="#C9D1D9" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- КАРТКА АВТОМАТИЧНОГО АУДИТУ ЗАЛІЗА (ONE-CLICK DISCOVERY) -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="🔍 Аудит заліза (One-Click Discovery)" FontWeight="SemiBold" Foreground="#7EE787" FontSize="12" />
+                                            <Button Grid.Column="1" Content="Опитати залізо" FontSize="11" Padding="8,2"
+                                                    Command="{Binding AuditDeviceCommand}" />
+                                        </Grid>
+
+                                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" Margin="0,4,0,0">
+                                            <TextBlock Grid.Column="0" Grid.Row="0" Text="Модель:" FontSize="11" Foreground="#8B949E" Margin="0,0,8,3" />
+                                            <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding ConnectionVm.AuditInfo.ModelName}" FontSize="11" FontWeight="Bold" Foreground="#F0F6FC" />
+
+                                            <TextBlock Grid.Column="0" Grid.Row="1" Text="Серійний №:" FontSize="11" Foreground="#8B949E" Margin="0,0,8,3" />
+                                            <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding ConnectionVm.AuditInfo.SerialNumber}" FontSize="11" Foreground="#58A6FF" />
+
+                                            <TextBlock Grid.Column="0" Grid.Row="2" Text="Версія IOS:" FontSize="11" Foreground="#8B949E" Margin="0,0,8,3" />
+                                            <TextBlock Grid.Column="1" Grid.Row="2" Text="{Binding ConnectionVm.AuditInfo.IosVersion}" FontSize="11" Foreground="#C9D1D9" />
+
+                                            <TextBlock Grid.Column="0" Grid.Row="3" Text="Аптайм:" FontSize="11" Foreground="#8B949E" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="1" Grid.Row="3" Text="{Binding ConnectionVm.AuditInfo.SystemUptime}" FontSize="11" Foreground="#8B949E" TextTrimming="CharacterEllipsis" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 2: DAY-0 SECURITY -->
+                    <TabItem Header="🛡️ Day-0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="8">
+
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Ідентифікація пристрою" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <TextBlock Text="Hostname (RFC-compliant):" FontSize="11" Foreground="#8B949E" />
+                                        <TextBox Text="{Binding ProvisioningVm.Model.Security.Hostname}" />
+                                        <TextBlock Text="{Binding ProvisioningVm.HostnameValidationError}" Foreground="#F85149" FontSize="10"
+                                                   IsVisible="{Binding ProvisioningVm.HostnameValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <TextBlock Text="Domain Name:" FontSize="11" Foreground="#8B949E" />
+                                        <TextBox Text="{Binding ProvisioningVm.Model.Security.DomainName}" />
+
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.Security.DisableDnsLookup}" Content="no ip domain-lookup" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="Автентифікація та доступ" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                                <Button Content="🎓 Стандарт лаби" FontSize="10" Padding="6,2"
+                                                        ToolTip.Tip="Встановити логін 'admin', пароль 'cisco123', enable 'cisco123'"
+                                                        Command="{Binding ProvisioningVm.SetLabDefaultsCommand}" />
+                                                <Button Content="🔓 Без пароля" FontSize="10" Padding="6,2"
+                                                        ToolTip.Tip="Очистити облікові дані (консоль no login — нульовий ризик блокування)"
+                                                        Command="{Binding ProvisioningVm.ClearCredentialsCommand}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Border Background="#161B22" CornerRadius="4" Padding="6,4">
+                                            <TextBlock Text="{Binding ProvisioningVm.ActiveCredentialsSummary}" FontSize="11" Foreground="#7EE787" FontWeight="SemiBold" />
+                                        </Border>
+
+                                        <TextBlock Text="Enable Secret (привілейований режим):" FontSize="11" Foreground="#8B949E" />
+                                        <TextBox Text="{Binding ProvisioningVm.Model.Security.EnableSecret}" PasswordChar="●" />
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.Security.UseSha256Secret}" Content="Алгоритм SHA-256 (IOS-XE)" />
+
+                                        <TextBlock Text="Локальний адміністратор (Privilege 15):" FontSize="11" Foreground="#8B949E" Margin="0,4,0,0" />
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding ProvisioningVm.Model.Security.AdminUsername}" Watermark="Логін (напр. admin)" />
+                                            <TextBox Grid.Column="1" Text="{Binding ProvisioningVm.Model.Security.AdminPassword}" PasswordChar="●" Watermark="Пароль (напр. cisco123)" />
+                                        </Grid>
+                                        <TextBlock Text="ℹ️ Якщо залишити логін порожнім, на COM-порт буде встановлено 'no login' (вхід без пароля)."
+                                                   FontSize="10" Foreground="#8B949E" TextWrapping="Wrap" />
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.Security.ServicePasswordEncryption}" Content="service password-encryption" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Термінальні лінії (Console &amp; VTY)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.Security.EnableSshV2}" Content="SSH v2 (crypto key rsa 2048)" />
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.Security.DisableTelnet}" Content="Вимкнути Telnet (transport input ssh)" />
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.Security.LoggingSynchronous}" Content="logging synchronous" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="MOTD Banner" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding ProvisioningVm.BannerPresets}" SelectedIndex="{Binding ProvisioningVm.SelectedBannerPresetIndex}" />
+                                        <TextBox Text="{Binding ProvisioningVm.Model.Security.BannerMotd}" AcceptsReturn="True" Height="70" FontFamily="Consolas,monospace" FontSize="10" />
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 3: L2 SWITCHING & RANGES -->
+                    <TabItem Header="🔀 L2 Switch">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="8">
+
+                                <!-- ДІАПАЗОНИ ПОРТІВ (INTERFACE RANGE) -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="⚡ Діапазони портів (Interface Range)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <Grid ColumnDefinitions="2*,*,Auto">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding ProvisioningVm.NewRangeString}" Watermark="Gi0/1 - 24" />
+                                            <TextBox Grid.Column="1" Margin="0,0,4,0" Text="{Binding ProvisioningVm.NewRangeVlan}" Watermark="VLAN (напр. 20)" />
+                                            <Button Grid.Column="2" Content="➕ Додати" Command="{Binding ProvisioningVm.AddRangeCommand}" />
+                                        </Grid>
+
+                                        <ItemsControl ItemsSource="{Binding ProvisioningVm.Model.Ranges}" Margin="0,4,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:InterfaceRangeConfig">
+                                                    <Border Background="#161B22" CornerRadius="4" Padding="6,4" Margin="0,2">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                                            <TextBlock Grid.Column="0" Text="{Binding RangeString}" FontWeight="Bold" Foreground="#7EE787" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding AccessVlan, StringFormat='VLAN {0} (PortFast)'}" FontSize="11" Foreground="#8B949E" Margin="6,0" VerticalAlignment="Center" />
+                                                            <Button Grid.Column="2" Content="❌" Background="Transparent" Padding="4,1"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:ProvisioningViewModel)DataContext).RemoveRangeCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- VLAN ТА SVI -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="VLAN та інтерфейси керування SVI" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <NumericUpDown Grid.Column="0" Width="80" Minimum="1" Maximum="4094" Value="{Binding ProvisioningVm.NewVlanId}" />
+                                            <TextBox Grid.Column="1" Margin="4,0" Text="{Binding ProvisioningVm.NewVlanName}" Watermark="Назва VLAN" />
+                                            <Button Grid.Column="2" Content="➕ VLAN" Command="{Binding ProvisioningVm.AddVlanCommand}" />
+                                        </Grid>
+
+                                        <ItemsControl ItemsSource="{Binding ProvisioningVm.Model.Vlans}" Margin="0,4,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:VlanItem">
+                                                    <Border Background="#161B22" CornerRadius="4" Padding="6,4" Margin="0,2">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                                            <TextBlock Grid.Column="0" Text="{Binding VlanId, StringFormat='VLAN {0}: '}" FontWeight="Bold" Foreground="#58A6FF" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#F0F6FC" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding SviIp, StringFormat='SVI: {0}'}" FontSize="10" Foreground="#8B949E" Margin="6,0" VerticalAlignment="Center" />
+                                                            <Button Grid.Column="3" Content="❌" Background="Transparent" Padding="4,1"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:ProvisioningViewModel)DataContext).RemoveVlanCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- DHCP SNOOPING SECURITY -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="🛡️ Захист: DHCP Snooping" FontWeight="SemiBold" Foreground="#F59E0B" FontSize="12" />
+                                        <CheckBox IsChecked="{Binding ProvisioningVm.Model.DhcpSnooping.Enabled}" Content="Увімкнути DHCP Snooping" />
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding ProvisioningVm.Model.DhcpSnooping.VlanList}" Watermark="VLANs: 10,20" />
+                                            <AutoCompleteBox Grid.Column="1" ItemsSource="{Binding ProvisioningVm.AvailableInterfaces}" Text="{Binding ProvisioningVm.Model.DhcpSnooping.TrustedInterface}" Watermark="Trusted Port (напр. Gi0/24)" FilterMode="Contains" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 4: L3 РОУТЕРИ (ROUTING, NAT, WAN, OSPF) -->
+                    <TabItem Header="🌐 L3 Роутер">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="8">
+
+                                <!-- ROUTER-ON-A-STICK -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Sub-interfaces (Router-on-a-Stick dot1Q)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <Grid ColumnDefinitions="2*,*,Auto">
+                                            <AutoCompleteBox Grid.Column="0" Margin="0,0,4,0" ItemsSource="{Binding RouterVm.AvailableInterfaces}" Text="{Binding RouterVm.NewParentInterface}" Watermark="Батьківський (напр. GigabitEthernet0)" FilterMode="Contains" />
+                                            <TextBox Grid.Column="1" Margin="0,0,4,0" Text="{Binding RouterVm.NewSubVlan}" Watermark="VLAN (напр. 10)" />
+                                            <Button Grid.Column="2" Content="➕ Саб-if" Command="{Binding RouterVm.AddSubInterfaceCommand}" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding RouterVm.NewSubIp}" Watermark="IP шлюзу: 192.168.10.1" />
+                                            <TextBox Grid.Column="1" Text="{Binding RouterVm.NewSubMask}" Watermark="Маска: 255.255.255.0" />
+                                        </Grid>
+
+                                        <ItemsControl ItemsSource="{Binding RouterVm.Config.SubInterfaces}" Margin="0,4,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:RouterSubInterface">
+                                                    <Border Background="#161B22" CornerRadius="4" Padding="6,4" Margin="0,2">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                                            <TextBlock Grid.Column="0" Text="{Binding FullInterfaceName}" FontWeight="Bold" Foreground="#58A6FF" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding IpAddress, StringFormat='IP: {0}'}" FontSize="11" Foreground="#7EE787" Margin="6,0" VerticalAlignment="Center" />
+                                                            <Button Grid.Column="2" Content="❌" Background="Transparent" Padding="4,1"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:RouterProvisioningViewModel)DataContext).RemoveSubInterfaceCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- WAN ПІДКЛЮЧЕННЯ -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="WAN Інтерфейс (ISP Uplink)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <AutoCompleteBox ItemsSource="{Binding RouterVm.AvailableInterfaces}" Text="{Binding RouterVm.Config.Wan.InterfaceName}" Watermark="WAN порт (напр. GigabitEthernet4 або 5)" FilterMode="Contains" />
+                                        <CheckBox IsChecked="{Binding RouterVm.Config.Wan.UseDhcpClient}" Content="Отримувати IP автоматично від провайдера (DHCP Client)" />
+                                        <CheckBox IsChecked="{Binding RouterVm.Config.Wan.EnableNatOutside}" Content="Призначити як ip nat outside" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- NAT / PAT OVERLOAD -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="NAT / PAT Overload (Вихід у світ)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <CheckBox IsChecked="{Binding RouterVm.Config.Nat.Enabled}" Content="Увімкнути трансляцію NAT Overload" />
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding RouterVm.Config.Nat.InternalSubnet}" Watermark="Локальна підмережа" />
+                                            <TextBox Grid.Column="1" Text="{Binding RouterVm.Config.Nat.InternalWildcard}" Watermark="Wildcard маска" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- СТАТИЧНІ ТА OSPF МАРШРУТИ -->
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Маршрутизація (Static &amp; OSPF)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <CheckBox IsChecked="{Binding RouterVm.Config.Ospf.Enabled}" Content="Увімкнути динамічний OSPF (Area 0)" />
+                                        <Grid ColumnDefinitions="2*,Auto">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding RouterVm.NewRouteNextHop}" Watermark="Default Gateway Next-Hop" />
+                                            <Button Grid.Column="1" Content="➕ Маршрут" Command="{Binding RouterVm.AddStaticRouteCommand}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 5: DHCP СЕРВІСИ -->
+                    <TabItem Header="📡 DHCP">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="10" Margin="8">
+                                <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Створення пулу Cisco IOS DHCP Server" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <TextBox Text="{Binding DhcpVm.NewPoolName}" Watermark="Назва пулу: USERS_POOL" />
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding DhcpVm.NewPoolNetwork}" Watermark="Мережа: 192.168.20.0" />
+                                            <TextBox Grid.Column="1" Text="{Binding DhcpVm.NewPoolMask}" Watermark="Маска: 255.255.255.0" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding DhcpVm.NewPoolGateway}" Watermark="Default-Router: 192.168.20.1" />
+                                            <TextBox Grid.Column="1" Text="{Binding DhcpVm.NewPoolDns}" Watermark="DNS: 8.8.8.8 1.1.1.1" />
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,Auto">
+                                            <TextBox Grid.Column="0" Margin="0,0,4,0" Text="{Binding DhcpVm.NewPoolExcludedStart}" Watermark="Excluded Start" />
+                                            <TextBox Grid.Column="1" Margin="0,0,4,0" Text="{Binding DhcpVm.NewPoolExcludedEnd}" Watermark="Excluded End" />
+                                            <Button Grid.Column="2" Content="➕ Створити пул" Command="{Binding DhcpVm.AddPoolCommand}" />
+                                        </Grid>
+
+                                        <TextBlock Text="Активні пули в конфігурації:" FontSize="11" FontWeight="SemiBold" Foreground="#8B949E" Margin="0,6,0,0" />
+                                        <ItemsControl ItemsSource="{Binding DhcpVm.Config.DhcpPools}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:DhcpPoolConfig">
+                                                    <Border Background="#161B22" CornerRadius="4" Padding="6,4" Margin="0,2">
+                                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                                            <StackPanel Grid.Column="0">
+                                                                <TextBlock Text="{Binding PoolName}" FontWeight="Bold" Foreground="#7EE787" />
+                                                                <TextBlock Text="{Binding Network, StringFormat='Мережа: {0}'}" FontSize="10" Foreground="#8B949E" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Text="{Binding DefaultRouter, StringFormat='GW: {0}'}" FontSize="10" Foreground="#58A6FF" VerticalAlignment="Center" Margin="6,0" />
+                                                            <Button Grid.Column="2" Content="❌" Background="Transparent" Padding="4,1"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:DhcpProvisioningViewModel)DataContext).RemovePoolCommand}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 6: TFTP СЕРВЕР -->
+                    <TabItem Header="📁 TFTP">
+                        <Grid RowDefinitions="Auto,Auto,*" Margin="8">
+                            <Border Grid.Row="0" Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1" Margin="0,0,0,8">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Text="Вбудований TFTP Сервер (RFC 1350)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                        <Border Grid.Column="1" Background="#161B22" CornerRadius="4" Padding="6,2">
+                                            <TextBlock Text="{Binding TftpVm.StatusBadge}" FontSize="11" Foreground="{Binding TftpVm.StatusColor}" FontWeight="Bold" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="Коренева папка прошивок та бекапів:" FontSize="10" Foreground="#8B949E" />
+                                    <TextBox Text="{Binding TftpVm.RootDirectory}" FontSize="11" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Button Grid.Column="0" Content="{Binding TftpVm.ServerButtonText}" 
+                                                Background="{Binding TftpVm.ServerButtonBackground}"
+                                                Command="{Binding TftpVm.ToggleServerCommand}" />
+                                        <Button Grid.Column="1" Margin="6,0,0,0" Content="Очистити лог" Command="{Binding TftpVm.ClearLogsCommand}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Grid.Row="1" Text="Журнал підключень TFTP:" FontSize="11" Foreground="#8B949E" Margin="0,2,0,4" />
+                            <TextBox Grid.Row="2" Text="{Binding TftpVm.TftpLogs}" IsReadOnly="True" AcceptsReturn="True"
+                                     FontFamily="Consolas,monospace" FontSize="10" Background="#0D1117" Foreground="#7EE787" />
+                        </Grid>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 7: КОНВЕЄР (BATCH CSV) -->
+                    <TabItem Header="📦 Конвеєр">
+                        <Grid RowDefinitions="Auto,*,Auto" Margin="8">
+                            <Border Grid.Row="0" Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1" Margin="0,0,0,8">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Масове конвеєрне налаштування пристроїв" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="12" />
+                                    <TextBlock Text="{Binding BatchVm.BatchStatusText}" FontSize="11" Foreground="#8B949E" />
+                                    <Button Content="Очистити чергу" Command="{Binding BatchVm.ClearQueueCommand}" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl Grid.Row="1" ItemsSource="{Binding BatchVm.Queue}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:BatchDeviceItem">
+                                        <Border Background="#161B22" CornerRadius="4" Padding="8,6" Margin="0,2">
+                                            <Grid ColumnDefinitions="Auto,*,*,Auto">
+                                                <TextBlock Grid.Column="0" Text="{Binding Order, StringFormat='№{0}'}" FontWeight="Bold" Foreground="#8B949E" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Hostname}" FontWeight="Bold" Foreground="#F0F6FC" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="2" Text="{Binding ManagementIp}" Foreground="#58A6FF" VerticalAlignment="Center" />
+                                                <Border Grid.Column="3" Background="{Binding StatusBadgeColor}" CornerRadius="3" Padding="6,2">
+                                                    <TextBlock Text="{Binding Status}" FontSize="10" Foreground="White" FontWeight="Bold" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Grid.Row="2" Text="Формат CSV: Hostname, IP, Mask, Gateway, Vlan" FontSize="10" Foreground="#8B949E" Margin="0,4,0,0" />
+                        </Grid>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 8: 🚀 ENTERPRISE SSH HUB -->
+                    <TabItem Header="🚀 SSH Hub">
+                        <Grid DataContext="{Binding SshHubVm}" x:DataType="vm:SshHubViewModel">
+                            <TabControl Margin="4,2,4,4">
+
+                                <!-- СУБ-ВКЛАДКА 1: ЗАКЛАДКИ СЕСІЙ -->
+                                <TabItem Header="🔖 Сесії">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel Spacing="10" Margin="4">
+
+                                            <!-- Панель пошуку та фільтрації -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="8">
+                                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                                        <TextBlock Grid.Column="0" Text="Група:" VerticalAlignment="Center" FontSize="11" Foreground="#8B949E" Margin="0,0,6,0" />
+                                                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" Height="28" FontSize="11"
+                                                                  ItemsSource="{Binding Groups}"
+                                                                  SelectedItem="{Binding SelectedGroup}" />
+                                                        <Button Grid.Column="2" Margin="6,0,0,0" Content="➕ Нова"
+                                                                Background="#238636" Foreground="White" FontWeight="Bold" FontSize="11" Height="28"
+                                                                Command="{Binding AddNewSessionCommand}" ToolTip.Tip="Додати нову сесію в закладки" />
+                                                    </Grid>
+
+                                                    <TextBox Text="{Binding SearchText}" Watermark="🔍 Пошук (назва, IP-адреса, примітки)..."
+                                                             Height="28" FontSize="11" />
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Список збережених сесій -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="6" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Список пристроїв:" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="11" />
+                                                    <ListBox ItemsSource="{Binding FilteredSessions}"
+                                                             SelectedItem="{Binding SelectedSession}"
+                                                             MaxHeight="170" Background="Transparent">
+                                                        <ListBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                                                                    <StackPanel Grid.Column="0">
+                                                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="11" Foreground="#F0F6FC" />
+                                                                        <TextBlock Text="{Binding Host, StringFormat='SSH: {0}'}" FontSize="10" Foreground="#8B949E" />
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="1" Background="#21262D" CornerRadius="3" Padding="4,2" Margin="6,0" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding Group}" FontSize="9" Foreground="#58A6FF" />
+                                                                    </Border>
+                                                                    <Button Grid.Column="2" Content="⚡ Connect" Background="#1E3A8A" Foreground="#93C5FD" FontSize="10" Padding="6,2"
+                                                                            Command="{Binding $parent[ListBox].((vm:SshHubViewModel)DataContext).ConnectSessionCommand}"
+                                                                            CommandParameter="{Binding}" ToolTip.Tip="Підключитись у терміналі" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ListBox.ItemTemplate>
+                                                    </ListBox>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Редагування вибраної сесії -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1"
+                                                    IsVisible="{Binding SelectedSession, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="Налаштування вибраної сесії" FontWeight="SemiBold" Foreground="#7EE787" FontSize="12" />
+
+                                                    <Grid ColumnDefinitions="2*,*">
+                                                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                            <TextBlock Text="Назва пристрою:" FontSize="10" Foreground="#8B949E" />
+                                                            <TextBox Text="{Binding SelectedSession.Name}" Height="28" FontSize="11" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                            <TextBlock Text="Група:" FontSize="10" Foreground="#8B949E" />
+                                                            <TextBox Text="{Binding SelectedSession.Group}" Height="28" FontSize="11" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="3*,*">
+                                                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                            <TextBlock Text="IP-адреса або хост:" FontSize="10" Foreground="#8B949E" />
+                                                            <TextBox Text="{Binding SelectedSession.Host}" Height="28" FontSize="11" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                            <TextBlock Text="Порт:" FontSize="10" Foreground="#8B949E" />
+                                                            <TextBox Text="{Binding SelectedSession.Port}" Height="28" FontSize="11" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <Grid ColumnDefinitions="*,*">
+                                                        <StackPanel Grid.Column="0" Margin="0,0,4,0">
+                                                            <TextBlock Text="Логін SSH:" FontSize="10" Foreground="#8B949E" />
+                                                            <TextBox Text="{Binding SelectedSession.Username}" Height="28" FontSize="11" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                                            <TextBlock Text="Enable Secret:" FontSize="10" Foreground="#8B949E" />
+                                                            <TextBox Text="{Binding SelectedSession.EnableSecret}" PasswordChar="●" Height="28" FontSize="11" />
+                                                        </StackPanel>
+                                                    </Grid>
+
+                                                    <!-- Перемикач типу автентифікації -->
+                                                    <CheckBox IsChecked="{Binding SelectedSession.UsePrivateKey}" FontSize="11" Margin="0,2">
+                                                        <TextBlock Text="🔑 Використовувати SSH ключ (RSA / Ed25519)" Foreground="#F0F6FC" />
+                                                    </CheckBox>
+
+                                                    <!-- Поле пароля (якщо не ключ) -->
+                                                    <StackPanel IsVisible="{Binding !SelectedSession.UsePrivateKey}">
+                                                        <TextBlock Text="Пароль SSH:" FontSize="10" Foreground="#8B949E" />
+                                                        <TextBox Text="{Binding SelectedSession.Password}" PasswordChar="●" Height="28" FontSize="11" />
+                                                    </StackPanel>
+
+                                                    <!-- Поля приватного ключа -->
+                                                    <StackPanel Spacing="6" IsVisible="{Binding SelectedSession.UsePrivateKey}">
+                                                        <TextBlock Text="Шлях до файлу приватного ключа (~/.ssh/id_rsa, id_ed25519):" FontSize="10" Foreground="#8B949E" />
+                                                        <TextBox Text="{Binding SelectedSession.PrivateKeyPath}" Height="28" FontSize="11" Watermark="/home/user/.ssh/id_ed25519" />
+                                                        <TextBlock Text="Passphrase ключа (якщо захищено):" FontSize="10" Foreground="#8B949E" />
+                                                        <TextBox Text="{Binding SelectedSession.Passphrase}" PasswordChar="●" Height="28" FontSize="11" />
+                                                    </StackPanel>
+
+                                                    <TextBlock Text="Примітки / Розташування:" FontSize="10" Foreground="#8B949E" />
+                                                    <TextBox Text="{Binding SelectedSession.Notes}" Height="48" AcceptsReturn="True" TextWrapping="Wrap" FontSize="11" />
+
+                                                    <!-- Кнопки керування сесією -->
+                                                    <Grid ColumnDefinitions="*,*,Auto" Margin="0,4,0,0">
+                                                        <Button Grid.Column="0" Content="💾 Зберегти" Margin="0,0,3,0" Height="30" FontSize="11"
+                                                                Background="#238636" Foreground="White" Command="{Binding SaveSessionCommand}" />
+                                                        <Button Grid.Column="1" Content="⚡ Підключитись" Margin="3,0,3,0" Height="30" FontSize="11"
+                                                                Background="#1E3A8A" Foreground="#93C5FD" Command="{Binding ConnectSessionCommand}" />
+                                                        <Button Grid.Column="2" Content="🗑️" Margin="3,0,0,0" Height="30" FontSize="11"
+                                                                Background="#7F1D1D" Foreground="#FCA5A5" Command="{Binding DeleteSessionCommand}" ToolTip.Tip="Видалити сесію" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- СУБ-ВКЛАДКА 2: МАСОВИЙ РАННЕР (BULK RUNNER) -->
+                                <TabItem Header="⚡ Bulk Runner">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel Spacing="10" Margin="4">
+
+                                            <!-- Вибір цілей -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="8">
+                                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                                        <TextBlock Grid.Column="0" Text="Цільові пристрої:" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Content="Вибрати всі" Background="#21262D" FontSize="10" Padding="6,2" Margin="0,0,4,0"
+                                                                Command="{Binding SelectAllSessionsCommand}" />
+                                                        <Button Grid.Column="2" Content="Зняти всі" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding DeselectAllSessionsCommand}" />
+                                                    </Grid>
+
+                                                    <Border Background="#161B22" CornerRadius="4" Padding="6" MaxHeight="130">
+                                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                            <ItemsControl ItemsSource="{Binding Sessions}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <CheckBox IsChecked="{Binding IsSelected}" Margin="2,1">
+                                                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="11" Foreground="#F0F6FC" />
+                                                                                <TextBlock Text="{Binding Host, StringFormat='({0})'}" FontSize="10" Foreground="#8B949E" />
+                                                                                <TextBlock Text="{Binding Group, StringFormat='[{0}]'}" FontSize="10" Foreground="#58A6FF" />
+                                                                            </StackPanel>
+                                                                        </CheckBox>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </ScrollViewer>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Ввід команди та пресети -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="Команда для паралельного виконання:" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="11" />
+                                                    <TextBox Text="{Binding BulkCommandText}" FontFamily="Consolas,monospace" FontSize="11" Height="28" />
+
+                                                    <WrapPanel Margin="0,2">
+                                                        <Button Content="sh ver" Margin="0,0,4,4" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding SetPresetCommandCommand}" CommandParameter="show version" />
+                                                        <Button Content="sh ip int br" Margin="0,0,4,4" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding SetPresetCommandCommand}" CommandParameter="show ip interface brief" />
+                                                        <Button Content="wr mem" Margin="0,0,4,4" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding SetPresetCommandCommand}" CommandParameter="write memory" />
+                                                        <Button Content="sh vlan" Margin="0,0,4,4" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding SetPresetCommandCommand}" CommandParameter="show vlan brief" />
+                                                        <Button Content="sh run | inc host" Margin="0,0,4,4" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding SetPresetCommandCommand}" CommandParameter="show running-config | include hostname" />
+                                                    </WrapPanel>
+
+                                                    <Button HorizontalAlignment="Stretch" Height="32" Background="#238636" Foreground="White" FontWeight="Bold" FontSize="11"
+                                                            IsEnabled="{Binding !IsBulkRunning}" Command="{Binding RunBulkCommandCommand}">
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+                                                            <TextBlock Text="🚀" />
+                                                            <TextBlock Text="Запустити команду на пристроях" />
+                                                        </StackPanel>
+                                                    </Button>
+
+                                                    <StackPanel Spacing="3" Margin="0,4,0,0">
+                                                        <TextBlock Text="{Binding BulkStatusText}" FontSize="10" Foreground="#8B949E" />
+                                                        <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding BulkProgress}"
+                                                                     IsVisible="{Binding IsBulkRunning}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Результати виконання -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1"
+                                                    IsVisible="{Binding BulkResults.Count}">
+                                                <StackPanel Spacing="8">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Grid.Column="0" Text="Результати виконання:" FontWeight="SemiBold" Foreground="#7EE787" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Content="📥 Експорт звіту" Background="#21262D" FontSize="10" Padding="6,2"
+                                                                Command="{Binding ExportBulkResultsCommand}" />
+                                                    </Grid>
+
+                                                    <ItemsControl ItemsSource="{Binding BulkResults}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="#161B22" CornerRadius="4" Padding="6" Margin="0,2" BorderBrush="#30363D" BorderThickness="1">
+                                                                    <StackPanel Spacing="3">
+                                                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                                                                                <TextBlock Text="{Binding DeviceName}" FontWeight="Bold" FontSize="11" Foreground="#F0F6FC" />
+                                                                                <TextBlock Text="{Binding Host, StringFormat='({0})'}" FontSize="10" Foreground="#8B949E" />
+                                                                            </StackPanel>
+                                                                            <TextBlock Grid.Column="1" Text="{Binding DurationMs, StringFormat='{}{0} мс'}" FontSize="10" Foreground="#8B949E" Margin="6,0" VerticalAlignment="Center" />
+                                                                            <Border Grid.Column="2" Background="{Binding StatusColor}" CornerRadius="3" Padding="4,1">
+                                                                                <TextBlock Text="{Binding StatusBadge}" FontSize="9" FontWeight="Bold" Foreground="White" />
+                                                                            </Border>
+                                                                        </Grid>
+                                                                        <TextBox IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" MaxHeight="70"
+                                                                                 Text="{Binding OutputSummary}" FontFamily="Consolas,monospace" FontSize="10"
+                                                                                 Background="#0D1117" Foreground="#39D353" BorderThickness="0" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- СУБ-ВКЛАДКА 3: СУБНЕТ СКАНЕР -->
+                                <TabItem Header="🌐 Сканер">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel Spacing="10" Margin="4">
+
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="Сканування підмережі на відкритий SSH (Port 22)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="11" />
+                                                    <TextBlock Text="Вкажіть підмережу у форматі CIDR (/24 - /30):" FontSize="10" Foreground="#8B949E" />
+
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBox Grid.Column="0" Text="{Binding SubnetInput}" Height="28" FontSize="11" Watermark="192.168.1.0/24" />
+                                                        <Button Grid.Column="1" Margin="6,0,0,0" Content="🔍 Сканувати" Height="28" FontSize="11"
+                                                                Background="#1E3A8A" Foreground="#93C5FD" FontWeight="Bold"
+                                                                IsEnabled="{Binding !IsScanning}" Command="{Binding StartSubnetScanCommand}" />
+                                                    </Grid>
+
+                                                    <StackPanel Spacing="3" Margin="0,4,0,0">
+                                                        <TextBlock Text="{Binding ScanStatusText}" FontSize="10" Foreground="#8B949E" />
+                                                        <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding ScanProgress}"
+                                                                     IsVisible="{Binding IsScanning}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Виявлені пристрої -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1"
+                                                    IsVisible="{Binding DiscoveredHosts.Count}">
+                                                <StackPanel Spacing="8">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Grid.Column="0" Text="Знайдені SSH пристрої:" FontWeight="SemiBold" Foreground="#7EE787" FontSize="11" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Content="➕ Додати до сесій" Background="#238636" Foreground="White" FontSize="10" Padding="6,2"
+                                                                Command="{Binding AddDiscoveredToSessionsCommand}" />
+                                                    </Grid>
+
+                                                    <ItemsControl ItemsSource="{Binding DiscoveredHosts}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="#161B22" CornerRadius="4" Padding="6,4" Margin="0,2" BorderBrush="#30363D" BorderThickness="1">
+                                                                    <Grid ColumnDefinitions="*,Auto,Auto">
+                                                                        <StackPanel Grid.Column="0">
+                                                                            <TextBlock Text="{Binding IpAddress}" FontWeight="Bold" FontSize="11" Foreground="#58A6FF" />
+                                                                            <TextBlock Text="{Binding Banner}" FontSize="9" Foreground="#8B949E" />
+                                                                        </StackPanel>
+                                                                        <TextBlock Grid.Column="1" Text="{Binding LatencyMs, StringFormat='{}{0} мс'}" FontSize="10" Foreground="#8B949E" Margin="6,0" VerticalAlignment="Center" />
+                                                                        <Border Grid.Column="2" Background="{Binding StatusColor}" CornerRadius="3" Padding="4,1" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding StatusBadge}" FontSize="9" FontWeight="Bold" Foreground="White" />
+                                                                        </Border>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <!-- СУБ-ВКЛАДКА 4: CISCO FLASH (SCP) -->
+                                <TabItem Header="📂 Flash (SCP)">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel Spacing="10" Margin="4">
+
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="Перегляд та трансфер файлів flash: (SCP)" FontWeight="SemiBold" Foreground="#58A6FF" FontSize="11" />
+
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" Height="28" FontSize="11"
+                                                                  ItemsSource="{Binding Sessions}"
+                                                                  SelectedItem="{Binding SelectedFlashSession}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding DisplayTitle}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <Button Grid.Column="1" Margin="6,0,0,0" Content="🔄 Оновити" Height="28" FontSize="11"
+                                                                Background="#21262D" Foreground="#58A6FF"
+                                                                IsEnabled="{Binding !IsFlashLoading}" Command="{Binding RefreshFlashFilesCommand}" />
+                                                    </Grid>
+
+                                                    <StackPanel Spacing="3" Margin="0,2,0,0">
+                                                        <TextBlock Text="{Binding TransferStatusText}" FontSize="10" Foreground="#8B949E" />
+                                                        <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding TransferProgress}"
+                                                                     IsVisible="{Binding IsTransferring}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <!-- Вміст накопичувача flash: -->
+                                            <Border Background="#0D1117" CornerRadius="6" Padding="6" BorderBrush="#30363D" BorderThickness="1">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="Файли на flash:/" FontWeight="SemiBold" Foreground="#7EE787" FontSize="11" />
+
+                                                    <ListBox ItemsSource="{Binding FlashFiles}"
+                                                             SelectedItem="{Binding SelectedFlashFile}"
+                                                             MaxHeight="180" Background="Transparent">
+                                                        <ListBox.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Icon}"
+                                                                               FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding FileName}" FontWeight="Bold" FontSize="11" Foreground="#F0F6FC" />
+                                                                        <TextBlock Text="{Binding LastModified, StringFormat='Mod: {0:yyyy-MM-dd HH:mm}'}" FontSize="9" Foreground="#8B949E" />
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="2" Background="#21262D" CornerRadius="3" Padding="4,2" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding FormattedSize}" FontSize="10" Foreground="#7EE787" />
+                                                                    </Border>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ListBox.ItemTemplate>
+                                                    </ListBox>
+
+                                                    <!-- Дії з файлами (Download / Upload) -->
+                                                    <Grid ColumnDefinitions="*,*" Margin="0,4,0,0">
+                                                        <Button Grid.Column="0" Content="⬇️ Скачати вибраний" Margin="0,0,3,0" Height="28" FontSize="11"
+                                                                Background="#1E3A8A" Foreground="#93C5FD" HorizontalAlignment="Stretch"
+                                                                IsEnabled="{Binding SelectedFlashFile, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                                Command="{Binding DownloadFileCommand}" />
+                                                        <Button Grid.Column="1" Content="⬆️ Завантажити файл" Margin="3,0,0,0" Height="28" FontSize="11"
+                                                                Background="#238636" Foreground="White" HorizontalAlignment="Stretch"
+                                                                Command="{Binding RefreshFlashFilesCommand}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                            </TabControl>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА: СУСІДИ CDP / LLDP (WINBOX-STYLE) -->
+                    <TabItem Header="🔍 Сусіди">
+                        <Grid DataContext="{Binding NeighborsVm}" x:DataType="vm:NeighborsViewModel" RowDefinitions="Auto,*,Auto" Margin="8">
+                            
+                            <!-- Верхня панель дій -->
+                            <Border Grid.Row="0" Background="#161B22" CornerRadius="6" Padding="10" BorderBrush="#30363D" BorderThickness="1" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                                    <TextBox Grid.Row="0" Grid.Column="0" Watermark="🔍 Пошук за ім'ям, IP, портом або моделлю..."
+                                             Text="{Binding FilterText}" FontSize="11" Height="30" />
+                                    <Button Grid.Row="0" Grid.Column="1" Content="🔄 Сканувати сусідів" Margin="6,0,0,0" Padding="10,5"
+                                            Background="#238636" Foreground="White" FontWeight="Bold" FontSize="11"
+                                            Command="{Binding ScanNeighborsCommand}"
+                                            IsEnabled="{Binding !IsScanning}" />
+                                    <Button Grid.Row="0" Grid.Column="2" Content="Очистити" Margin="6,0,0,0" Padding="8,5"
+                                            Background="#21262D" Foreground="#8B949E" FontSize="11"
+                                            Command="{Binding ClearListCommand}" />
+                                    
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,6,0,0"
+                                               Text="{Binding StatusMessage}" FontSize="11" Foreground="#8B949E" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Таблиця виявлених сусідів -->
+                            <Border Grid.Row="1" Background="#0D1117" CornerRadius="6" BorderBrush="#30363D" BorderThickness="1">
+                                <ListBox ItemsSource="{Binding FilteredNeighbors}" Background="Transparent">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="models:CdpNeighborItem">
+                                            <Border Background="#161B22" CornerRadius="6" Padding="10" Margin="0,2" BorderBrush="#30363D" BorderThickness="1">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="📡" FontSize="14" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding DeviceId}" FontWeight="Bold" Foreground="#58A6FF" FontSize="13" VerticalAlignment="Center" />
+                                                            <Border Background="#21262D" CornerRadius="4" Padding="6,2">
+                                                                <TextBlock Text="{Binding Protocol}" FontSize="10" FontWeight="Bold" Foreground="#7EE787" />
+                                                            </Border>
+                                                            <Border Background="#21262D" CornerRadius="4" Padding="6,2" IsVisible="{Binding HasIp}">
+                                                                <TextBlock Text="{Binding ManagementIp}" FontSize="10" Foreground="#F0F6FC" />
+                                                            </Border>
+                                                        </StackPanel>
+
+                                                        <Grid ColumnDefinitions="Auto,*,Auto,*" Margin="22,2,0,0">
+                                                            <TextBlock Grid.Column="0" Text="Локальний: " FontSize="10" Foreground="#8B949E" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding LocalInterface}" FontSize="10" Foreground="#E6EDF3" FontWeight="SemiBold" />
+                                                            <TextBlock Grid.Column="2" Text="Віддалений: " FontSize="10" Foreground="#8B949E" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding RemoteInterface}" FontSize="10" Foreground="#E6EDF3" FontWeight="SemiBold" />
+                                                        </Grid>
+
+                                                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="22,2,0,0">
+                                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                                <TextBlock Text="Платформа: " FontSize="10" Foreground="#8B949E" />
+                                                                <TextBlock Text="{Binding ShortPlatform}" FontSize="10" Foreground="#D2A8FF" />
+                                                            </StackPanel>
+                                                            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Capabilities, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                                <TextBlock Text="Можливості: " FontSize="10" Foreground="#8B949E" />
+                                                                <TextBlock Text="{Binding Capabilities}" FontSize="10" Foreground="#8B949E" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </StackPanel>
+
+                                                    <!-- Кнопка швидкого SSH підключення -->
+                                                    <Button Grid.Column="1" Content="⚡ SSH" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                            Background="#21262D" Foreground="#58A6FF" FontWeight="Bold" FontSize="11" Padding="10,6"
+                                                            IsVisible="{Binding HasIp}"
+                                                            Command="{Binding $parent[TabItem].((vm:NeighborsViewModel)DataContext).ConnectSshCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip.Tip="Підключитися до цього сусіда по SSH" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+
+                            <!-- Підказка внизу -->
+                            <TextBlock Grid.Row="2" Margin="0,6,0,0" FontSize="10" Foreground="#8B949E" HorizontalAlignment="Center"
+                                       Text="ℹ️ Відображає сусідні комутатори, роутери та IP-телефони, підключені безпосередньо в порти пристрою." />
+                        </Grid>
+                    </TabItem>
+
+                    <!-- ВКЛАДКА 9: ПРЕВ'Ю ТА РЕДАКТОР КОНФІГУРАЦІЇ -->
+                    <TabItem Header="📄 Прев'ю / Редактор" IsSelected="{Binding IsPreviewTabSelected}">
+                        <Grid RowDefinitions="Auto,*,Auto" Margin="6">
+                            <!-- Панель дій та підказка -->
+                            <Border Grid.Row="0" Background="#161B22" CornerRadius="6" Padding="8,6" Margin="0,0,0,6" BorderBrush="#30363D" BorderThickness="1">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Vertical" Spacing="2">
+                                        <TextBlock Text="✏️ Інтерактивний редактор конфігурації" FontWeight="Bold" Foreground="#58A6FF" FontSize="12" />
+                                        <TextBlock Text="Ви можете редагувати згенерований конфіг або вставити власний — саме цей текст піде на заливку пристрою."
+                                                   FontSize="10" Foreground="#8B949E" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Button Content="📝 Згенерувати з форми" Background="#21262D" Foreground="#7EE787" FontSize="11" Padding="8,4"
+                                                ToolTip.Tip="Перегенерувати конфігурацію з поточних параметрів майстра (Day-0, L2, Роутер тощо)"
+                                                Command="{Binding GenerateConfigCommand}" />
+                                        <Button Content="📋 Скопіювати" Background="#21262D" Foreground="#F0F6FC" FontSize="11" Padding="8,4"
+                                                ToolTip.Tip="Скопіювати весь текст у системний буфер обміну"
+                                                Command="{Binding CopyConfigCommand}" />
+                                        <Button Content="🗑️ Очистити" Background="#21262D" Foreground="#F85149" FontSize="11" Padding="8,4"
+                                                ToolTip.Tip="Очистити поле для вставки власного конфігу з нуля"
+                                                Command="{Binding ClearPreviewConfigCommand}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Текстовий редактор конфігурації -->
+                            <TextBox Grid.Row="1"
+                                     IsReadOnly="False"
+                                     AcceptsReturn="True"
+                                     AcceptsTab="True"
+                                     TextWrapping="NoWrap"
+                                     Text="{Binding PreviewConfigText}"
+                                     Watermark="Введіть або вставте сюди конфігурацію Cisco IOS для розумної заливки, або натисніть «Згенерувати з форми»..."
+                                     FontFamily="JetBrains Mono,Cascadia Code,Consolas,Courier New,monospace"
+                                     FontSize="12"
+                                     Background="#0D1117"
+                                     Foreground="#7EE787"
+                                     BorderBrush="#30363D"
+                                     BorderThickness="1"
+                                     CornerRadius="4" />
+
+                            <!-- Нижня панель швидкого застосування -->
+                            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                                <TextBlock Grid.Column="0" Text="💡 Коментарі '!' фільтруються автоматично, а кожна команда виконується з розумним контролем помилок."
+                                           FontSize="10" Foreground="#8B949E" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Height="32" Padding="12,4"
+                                        Background="#238636" Foreground="White" FontWeight="Bold" FontSize="11"
+                                        ToolTip.Tip="Запустити інтелектуальну построкову заливку відредагованого конфігу на підключений пристрій"
+                                        Command="{Binding DeployConfigCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="🚀" />
+                                        <TextBlock Text="Застосувати цей конфіг на пристрій" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </TabItem>
+
+                </TabControl>
+            </Grid>
+        </Border>
+
+        <!-- РОЗДІЛЬНИК (GRID SPLITTER) -->
+        <GridSplitter Grid.Column="1" Width="4" Background="#30363D" ResizeDirection="Columns" />
+
+        <!-- ======================================================== -->
+        <!-- ПРАВА ПАНЕЛЬ: ТЕРМІНАЛ І КЕРУВАННЯ ВІДПРАВКОЮ            -->
+        <!-- ======================================================== -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" Background="#0A0E14">
+
+            <!-- ПАНЕЛЬ ШВИДКИХ МАКРОСІВ (QUICK ACTIONS BAR) -->
+            <Border Grid.Row="0" Background="#161B22" Padding="8,6" BorderBrush="#30363D" BorderThickness="0,0,0,1">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="МАКРОСИ:" FontSize="10" FontWeight="Bold" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        
+                        <Button Content="wr" Background="#21262D" Foreground="#7EE787" FontWeight="Bold" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="write memory" ToolTip.Tip="Зберегти конфігурацію (write memory)" />
+                        
+                        <Button Content="sh ip int br" Background="#21262D" Foreground="#58A6FF" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="show ip interface brief" ToolTip.Tip="Статус інтерфейсів" />
+
+                        <Button Content="sh vlan" Background="#21262D" Foreground="#58A6FF" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="show vlan brief" ToolTip.Tip="Таблиця VLAN" />
+
+                        <Button Content="sh cdp" Background="#21262D" Foreground="#58A6FF" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="show cdp neighbors" ToolTip.Tip="Сусідні пристрої Cisco" />
+
+                        <Button Content="sh ip route" Background="#21262D" Foreground="#58A6FF" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="show ip route" ToolTip.Tip="Таблиця маршрутизації" />
+
+                        <Button Content="sh dhcp" Background="#21262D" Foreground="#58A6FF" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="show ip dhcp binding" ToolTip.Tip="Орендовані адреси DHCP" />
+
+                        <Button Content="sh run" Background="#21262D" Foreground="#F0F6FC" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="show running-config" ToolTip.Tip="Поточний конфіг" />
+
+                        <Button Content="🔍 Аудит" Background="#1E3A8A" Foreground="#93C5FD" Padding="8,3" FontSize="11"
+                                Command="{Binding AuditDeviceCommand}" ToolTip.Tip="Просканувати модель та порти" />
+
+                        <Button Content="💾 Бекап" Background="#065F46" Foreground="#A7F3D0" Padding="8,3" FontSize="11"
+                                Command="{Binding BackupRunningConfigCommand}" ToolTip.Tip="Зняти бекап у файл .cfg" />
+
+                        <Button Content="reload" Background="#7F1D1D" Foreground="#FCA5A5" Padding="8,3" FontSize="11"
+                                Command="{Binding ExecuteQuickCommandCommand}" CommandParameter="reload" ToolTip.Tip="Перезавантаження пристрою" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- ВЕРХНЯ ПАНЕЛЬ ОСНОВНИХ ДІЙ -->
+            <Border Grid.Row="1" Background="#161B22" Padding="10,8" BorderBrush="#30363D" BorderThickness="0,0,0,1">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                        <Button Background="#21262D" Foreground="#F0F6FC" BorderBrush="#30363D" BorderThickness="1"
+                                Command="{Binding GenerateConfigCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="📝" />
+                                <TextBlock Text="Згенерувати" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Background="#21262D" Foreground="#F0F6FC" BorderBrush="#30363D" BorderThickness="1"
+                                Command="{Binding CopyConfigCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="📋" />
+                                <TextBlock Text="Копіювати" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Background="#238636" Foreground="#FFFFFF" FontWeight="Bold"
+                                Command="{Binding DeployConfigCommand}"
+                                IsEnabled="{Binding !IsDeploying}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="🚀" />
+                                <TextBlock Text="Застосувати на пристрій (Deploy)" />
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Індикатор активних облікових даних -->
+                        <Border Background="#161B22" CornerRadius="4" Padding="8,4" Margin="6,0,0,0" BorderBrush="#30363D" BorderThickness="1">
+                            <TextBlock Text="{Binding ProvisioningVm.ActiveCredentialsSummary}"
+                                       Foreground="#7EE787" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+
+                    <Button Grid.Column="1" Background="#21262D" Foreground="#8B949E" BorderBrush="#30363D" BorderThickness="1"
+                            Command="{Binding TerminalVm.ClearTerminalCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="🗑️" />
+                            <TextBlock Text="Очистити" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- ПАНЕЛЬ ПРОГРЕСУ ДЕПЛОЮ -->
+            <Border Grid.Row="2" Background="#1F2937" Padding="10,6" BorderBrush="#374151" BorderThickness="0,0,0,1"
+                    IsVisible="{Binding IsDeploying}">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <StackPanel Grid.Column="0" Grid.Row="0" Spacing="2">
+                        <TextBlock Text="{Binding DeployStatusText}" FontSize="11" Foreground="#93C5FD" FontWeight="Medium" />
+                        <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding DeployPercentage}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Grid.Row="0" Text="{Binding DeployPercentage, StringFormat='{}{0:F0}%'}"
+                               FontWeight="Bold" Foreground="#60A5FA" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <Button Grid.Column="1" Grid.Row="1" Margin="8,2,0,0" Content="Зупинити"
+                            Background="#DC2626" Foreground="White" FontSize="10" Padding="6,1"
+                            Command="{Binding CancelDeployCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- ІНТЕРАКТИВНИЙ БАНЕР ПОМИЛКИ СИНТАКСИСУ CISCO (PAUSE ON ERROR) -->
+            <Border Grid.Row="3" Background="#7F1D1D" Padding="12,8" BorderBrush="#EF4444" BorderThickness="0,0,0,2"
+                    IsVisible="{Binding IsErrorPanelVisible}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2">
+                        <TextBlock Text="⚠️ ВИЯВЛЕНО СИНТАКСИЧНУ ПОМИЛКУ CISCO IOS!" FontWeight="Bold" Foreground="#FCA5A5" FontSize="11" />
+                        <TextBlock Text="{Binding CurrentErrorMarker, StringFormat='Тип: {0}'}" FontSize="11" Foreground="#FEE2E2" />
+                        <TextBlock Text="{Binding CurrentFailedCommand, StringFormat='Команда: {0}'}" FontFamily="Consolas,monospace" FontSize="11" Foreground="#FEF08A" />
+                    </StackPanel>
+                    
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button Background="#2563EB" Foreground="White" Content="Skip" Command="{Binding ResolveErrorSkipCommand}" />
+                        <Button Background="#D97706" Foreground="White" Content="Retry" Command="{Binding ResolveErrorRetryCommand}" />
+                        <Button Background="#991B1B" Foreground="White" Content="Abort" Command="{Binding ResolveErrorAbortCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ВІКНО МОНОШИРИННОГО ТЕРМІНАЛА (CONSOLE STREAM) -->
+            <Border Grid.Row="4" Background="#0C1017" Margin="6" CornerRadius="6" BorderBrush="#30363D" BorderThickness="1"
+                    x:Name="TerminalContainerBorder"
+                    PointerPressed="OnTerminalContainerPointerPressed">
+                <ScrollViewer x:Name="TerminalScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                              Background="#0C1017"
+                              PointerPressed="OnTerminalContainerPointerPressed">
+                    <TextBox x:Name="TerminalOutputBox"
+                             IsReadOnly="True"
+                             Focusable="True"
+                             AcceptsReturn="True"
+                             AcceptsTab="True"
+                             TextWrapping="NoWrap"
+                             FontFamily="JetBrains Mono,Cascadia Code,Consolas,Courier New,monospace"
+                             FontSize="{Binding TerminalFontSize}"
+                             Foreground="#39D353"
+                             CaretBrush="#39D353"
+                             Background="#0C1017"
+                             BorderThickness="0"
+                             Margin="4"
+                             VerticalAlignment="Stretch"
+                             HorizontalAlignment="Stretch"
+                             PointerPressed="OnTerminalContainerPointerPressed"
+                             Text="{Binding TerminalVm.TerminalText}">
+                        <TextBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="📋 Вставити з буфера (Paste)" Click="OnTerminalPasteClicked" />
+                                <MenuItem Header="📄 Копіювати виділене (Copy)" Click="OnTerminalCopyClicked" />
+                                <Separator />
+                                <MenuItem Header="↵ Надіслати Enter" Command="{Binding TerminalVm.SendEnterCommand}" />
+                                <MenuItem Header="⇥ Надіслати Tab (Автодоповнення)" Command="{Binding TerminalVm.SendTabCommand}" />
+                                <MenuItem Header="? Довідка IOS (?)" Command="{Binding TerminalVm.SendHelpCommand}" />
+                                <MenuItem Header="⏹ Перервати (Ctrl+C)" Command="{Binding TerminalVm.SendCtrlCCommand}" />
+                                <MenuItem Header="⚡ Режим Privileged # (Ctrl+Z)" Command="{Binding TerminalVm.SendCtrlZCommand}" />
+                                <MenuItem Header="⚡ Апаратний Break (ROMMON)" Command="{Binding TerminalVm.SendBreakCommand}" />
+                                <Separator />
+                                <MenuItem Header="🗑️ Очистити термінал" Command="{Binding TerminalVm.ClearTerminalCommand}" />
+                            </ContextMenu>
+                        </TextBox.ContextMenu>
+                    </TextBox>
+                </ScrollViewer>
+            </Border>
+
+            <!-- НИЖНЯ ПАНЕЛЬ УПРАВЛІННЯ ТЕРМІНАЛОМ ТА CLI ВВОДУ (PUTTY & COMMAND BAR) -->
+            <Border Grid.Row="5" Background="#161B22" Padding="8,6" BorderBrush="#30363D" BorderThickness="0,1,0,0">
+                <StackPanel Spacing="6">
+                    <!-- ШВИДКІ КЛАВІШІ ДІЙ PUTTY ТА КЕРУВАННЯ ШРИФТОМ -->
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                            <Button Content="↵ Enter" FontSize="11" Padding="8,3" Background="#21262D" Foreground="#7EE787"
+                                    ToolTip.Tip="Надіслати Enter / Пробудити консоль"
+                                    Click="OnTerminalToolbarButtonClicked"
+                                    Command="{Binding TerminalVm.SendEnterCommand}" />
+                            <Button Content="⇥ Tab" FontSize="11" Padding="8,3" Background="#21262D" Foreground="#58A6FF"
+                                    ToolTip.Tip="Автодоповнення команди IOS (Tab)"
+                                    Click="OnTerminalToolbarButtonClicked"
+                                    Command="{Binding TerminalVm.SendTabCommand}" />
+                            <Button Content="? Help" FontSize="11" Padding="8,3" Background="#21262D" Foreground="#58A6FF"
+                                    ToolTip.Tip="Довідка доступних команд Cisco IOS (?)"
+                                    Click="OnTerminalToolbarButtonClicked"
+                                    Command="{Binding TerminalVm.SendHelpCommand}" />
+                            <Button Content="⏹ Ctrl+C" FontSize="11" Padding="8,3" Background="#21262D" Foreground="#F85149"
+                                    ToolTip.Tip="Перервати команду / скинути рядок (Ctrl+C)"
+                                    Click="OnTerminalToolbarButtonClicked"
+                                    Command="{Binding TerminalVm.SendCtrlCCommand}" />
+                            <Button Content="⚡ Ctrl+Z" FontSize="11" Padding="8,3" Background="#21262D" Foreground="#D29922"
+                                    ToolTip.Tip="Повернутися у режим Privileged EXEC # (Ctrl+Z)"
+                                    Click="OnTerminalToolbarButtonClicked"
+                                    Command="{Binding TerminalVm.SendCtrlZCommand}" />
+                            <Button Content="⚡ Break (ROMMON)" FontSize="11" Padding="8,3" Background="#21262D" Foreground="#FFA657"
+                                    ToolTip.Tip="Апаратний сигнал RS-232 BREAK для виходу в ROMMON або відновлення пароля"
+                                    Click="OnTerminalToolbarButtonClicked"
+                                    Command="{Binding TerminalVm.SendBreakCommand}" />
+
+                            <!-- Кнопки швидкої зміни розміру шрифту термінала -->
+                            <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <Button Content="A-" Padding="5,1" FontSize="10" ToolTip.Tip="Зменшити шрифт консолі"
+                                        Command="{Binding DecreaseFontSizeCommand}" />
+                                <TextBlock Text="{Binding TerminalFontSizeText}" FontSize="10" Foreground="#8B949E" VerticalAlignment="Center" Margin="2,0" />
+                                <Button Content="A+" Padding="5,1" FontSize="10" ToolTip.Tip="Збільшити шрифт консолі"
+                                        Command="{Binding IncreaseFontSizeCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="1" Text="⌨️ Інтерактивний термінал PuTTY — клікніть для вводу, Tab — автодоповнення Cisco, Enter — виконання"
+                                   FontSize="11" Foreground="#58A6FF" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0" />
+
+                        <Button Grid.Column="2" Background="#21262D" Foreground="#8B949E" BorderBrush="#30363D" BorderThickness="1"
+                                Padding="8,3" Content="🗑️ Очистити"
+                                Command="{Binding TerminalVm.ClearTerminalCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+        </Grid>
+    </Grid>
+    </LayoutTransformControl>
+</Window>
